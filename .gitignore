@@ -6,3 +6,4 @@ public/sounds/*
 !public/sounds/README.txt
 *.log
 .env
+dist/

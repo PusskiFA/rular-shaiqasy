@@ -316,7 +316,7 @@ let soundFiles = new Map();
 function scanSounds() {
   try { soundFiles = new Map(fs.readdirSync(SOUNDS_DIR).filter(f => /\.(mp3|wav|ogg)$/i.test(f)).map(f => [f.replace(/\.[^.]+$/, '').toLowerCase(), f])); } catch { soundFiles = new Map(); }
 }
-scanSounds(); setInterval(scanSounds, 30000).unref();
+scanSounds(); setInterval(scanSounds, 30000).unref?.();
 function customSound(type, p) {
   if (!settings.sfxOn || !soundFiles.size) return null;
   const key = type === 'gift' ? normGift(p.gift?.name).replace(/\s+/g, '-') : type;
@@ -337,7 +337,7 @@ setInterval(() => {
   if (stats.gift + stats.like + stats.chat + stats.follow === 0) return;
   console.log(`[${new Date().toLocaleTimeString('ru-RU')}] Соңғы минутта: 🎁 ${stats.gift} · ❤️ ${stats.like} · 💬 ${stats.chat} · ➕ ${stats.follow}`);
   stats.gift = stats.like = stats.chat = stats.follow = 0;
-}, 60000).unref();
+}, 60000).unref?.();
 
 // ── Game logic ─────────────────────────────────────────────
 function leaderId() {
@@ -430,7 +430,7 @@ function handleGift(u, gift) {
 
 // TikTok комбо сыйлықтары: әр қадамда айырманы бірден санаймыз — экран кешікпейді
 const streaks = new Map();
-setInterval(() => { const now = Date.now(); for (const [k, v] of streaks) if (now - v.t > 120000) streaks.delete(k); }, 30000).unref();
+setInterval(() => { const now = Date.now(); for (const [k, v] of streaks) if (now - v.t > 120000) streaks.delete(k); }, 30000).unref?.();
 function processGiftEvent(u, info, ev) {
   if (ev.giftType !== 1) { handleGift(u, { ...info, count: ev.repeatCount || 1 }); return; }
   const key = `${u.userId}:${ev.giftId}:${ev.groupId || ''}`;
@@ -482,10 +482,10 @@ function queueLikeFx(u, count, total, clan, pts) {
   e.count += count; e.pts += pts; e.total = total; e.clan = clanInfo(clan);
   likeFx.set(k, e);
 }
-setInterval(() => { if (!likeFx.size) return; for (const e of likeFx.values()) fx('like', e); likeFx.clear(); }, 300).unref();
+setInterval(() => { if (!likeFx.size) return; for (const e of likeFx.values()) fx('like', e); likeFx.clear(); }, 300).unref?.();
 
 const lastComment = new Map();
-setInterval(() => { const now = Date.now(); for (const [k, t] of lastComment) if (now - t > 60000 && now - t > settings.commentCooldown * 1000) lastComment.delete(k); }, 60000).unref();
+setInterval(() => { const now = Date.now(); for (const [k, t] of lastComment) if (now - t > 60000 && now - t > settings.commentCooldown * 1000) lastComment.delete(k); }, 60000).unref?.();
 function handleChat(u, text) {
   text = String(text || '');
   stats.chat++;
