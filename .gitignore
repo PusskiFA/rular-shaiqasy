@@ -1,0 +1,8 @@
+node_modules/
+data/
+.claude/
+public/music/
+public/sounds/*
+!public/sounds/README.txt
+*.log
+.env

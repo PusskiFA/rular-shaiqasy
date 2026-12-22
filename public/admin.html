@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рулар шайқасы — админ</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Unbounded:wght@700;900&display=swap&subset=cyrillic-ext" rel="stylesheet">
+<style>
+:root{--bg:#07142c;--panel:#0d2147;--panel2:#11295a;--line:rgba(242,193,78,.22);--gold:#f2c14e;--gold2:#ffdf8a;--sky:#00afca;--txt:#eef4ff;--mut:#8ea6cf;--ok:#2ecc71;--bad:#e4343f;--warn:#f39c12;--pink:#ff3d77}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.45 'Montserrat',system-ui,sans-serif;min-height:100vh;
+  background-image:radial-gradient(ellipse 1200px 500px at 50% -10%,rgba(0,175,202,.16),transparent 70%)}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:2px solid var(--line);background:rgba(7,20,44,.9);position:sticky;top:0;z-index:5;backdrop-filter:blur(8px);flex-wrap:wrap}
+header h1{font-family:'Unbounded';font-weight:900;font-size:20px;background:linear-gradient(180deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sp{flex:1}
+.status{display:flex;align-items:center;gap:8px;font-weight:800;padding:7px 14px;border-radius:30px;background:rgba(255,255,255,.06)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--mut)}
+.status.connected .dot{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+.status.connecting .dot{background:var(--warn);animation:bl .7s infinite alternate}
+.status.error .dot{background:var(--bad)}
+@keyframes bl{to{opacity:.2}}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 22px 0;max-width:1500px;margin:0 auto}
+@media(max-width:800px){.steps{grid-template-columns:1fr}}
+.step{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:var(--panel);border:2px solid rgba(142,166,207,.2);cursor:pointer;transition:.2s}
+.step:hover{border-color:var(--sky)}
+.step .n{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;background:#1c3a74}
+.step b{display:block;font-size:15px}.step small{color:var(--mut);font-size:12px;font-weight:600}
+.step.done{border-color:rgba(46,204,113,.6);background:linear-gradient(90deg,rgba(46,204,113,.15),var(--panel))}
+.step.done .n{background:var(--ok);color:#052}
+.step.now{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.15)}
+.step.now .n{background:var(--gold);color:#081733;animation:bl .9s infinite alternate}
+
+/* tabs */
+.tabs{display:flex;gap:6px;padding:16px 22px 0;max-width:1500px;margin:0 auto;flex-wrap:wrap}
+.tab{padding:11px 18px;border-radius:12px 12px 0 0;background:transparent;color:var(--mut);font-weight:800;border:2px solid transparent;border-bottom:0;cursor:pointer;font-size:15px}
+.tab.on{background:var(--panel);color:var(--gold2);border-color:var(--line)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;padding:0 22px 22px;max-width:1500px;margin:0 auto}
+@media(max-width:1100px){main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.pane{display:none;flex-direction:column;gap:16px}.pane.on{display:flex}
+.card{background:linear-gradient(180deg,var(--panel),#0b1c3d);border:1px solid var(--line);border-radius:18px;padding:18px}
+.pane>.card:first-child{border-top-left-radius:0}
+.card h2{font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.card h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.desc{color:var(--mut);font-size:13px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input,select{background:#081733;border:1px solid rgba(142,166,207,.35);color:var(--txt);border-radius:10px;padding:10px 12px;font:inherit;font-weight:600;min-width:0}
+input:focus,select:focus{outline:2px solid var(--sky);border-color:transparent}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);flex:none}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:#1c3a74;color:var(--txt);transition:.15s}
+button:hover{filter:brightness(1.2)}button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.b-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#081733}
+.b-red{background:var(--bad)}.b-ok{background:var(--ok);color:#052}
+.b-ghost{background:transparent;border:1px solid rgba(142,166,207,.35)}
+.big{font-size:17px;padding:13px 22px}
+.at{display:flex;align-items:center;border-radius:10px;background:#081733;border:1px solid rgba(142,166,207,.35);flex:1;min-width:220px}
+.at span{padding:0 4px 0 14px;color:var(--mut);font-weight:900;font-size:18px}
+.at input{border:0;background:transparent;flex:1;font-size:17px}
+.at:focus-within{outline:2px solid var(--sky)}
+
+/* round */
+.round{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+@media(max-width:700px){.round{grid-template-columns:1fr}}
+.timer-big{font-family:'Unbounded';font-size:46px;font-weight:900;color:var(--gold2);min-width:200px;text-align:center;padding:10px 18px;border-radius:16px;background:#081733;border:2px solid var(--line)}
+.timer-big.boost{color:#ffb3b3;border-color:var(--bad);box-shadow:0 0 30px rgba(228,52,63,.4)}
+.timer-big small{display:block;font-family:'Montserrat';font-size:12px;font-weight:800;color:var(--mut);letter-spacing:1px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stat{background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-family:'Unbounded';font-size:22px}
+.stat span{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:1px}
+
+.score-list{display:flex;flex-direction:column;gap:8px}
+.sc{display:grid;grid-template-columns:44px 1fr auto auto;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel2);border-left:6px solid var(--c);position:relative;overflow:hidden}
+.sc .bar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,transparent),transparent);z-index:0;transition:width .6s}
+.sc>*:not(.bar){position:relative;z-index:1}
+.sc .tg{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--c);font-weight:900;font-size:20px;border:2px solid var(--gold);color:#fff;padding:8px}
+.tamga-svg{width:100%;height:100%}
+.cp i{color:#fff;padding:2px}
+.cg-row{display:grid;grid-template-columns:56px 1fr 1.4fr 1fr;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--panel2);margin-bottom:8px;border-left:5px solid var(--c)}
+.cg-row .tg{width:56px;height:56px;border-radius:50%;background:var(--c);border:2px solid var(--gold);color:#fff;padding:11px}
+.cg-row b{font-size:17px}.cg-row small{display:block;color:var(--mut);font-size:12px}
+.cg-row select{width:100%}
+.gbtn{display:flex;align-items:center;gap:10px;justify-content:flex-start;min-height:62px;width:100%;background:rgba(0,0,0,.3);border:2px solid var(--gold);color:inherit}
+.gbtn.none{border:2px dashed #ff8f8f;color:#ffb3b3}
+.gi2{width:48px;height:48px;display:grid;place-items:center;font-size:34px;flex:none}.gi2 img{width:48px;height:48px;object-fit:contain}
+#gmodal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+#gmodal.on{display:flex}
+.gbox{background:var(--panel2);border:2px solid var(--gold);border-radius:18px;width:min(760px,100%);max-height:85vh;display:flex;flex-direction:column;padding:16px;gap:10px}
+.ggrid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.gcell{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:rgba(0,0,0,.3);border:2px solid transparent;border-radius:12px;color:inherit;font-size:13px;text-align:center}
+.gcell:hover,.gcell.on{border-color:var(--gold)}
+.gcell small{color:var(--mut);font-size:11px}
+.trk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);margin-bottom:6px;border:2px solid transparent}
+.trk.on{border-color:var(--gold)}
+.trk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.trk button{padding:5px 9px}
+.pv-off{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:14px;padding:20px}
+.sc .nm{font-weight:900;font-size:17px}.sc .nm small{display:block;font-weight:600;color:var(--mut);font-size:12px}
+.sc .pts{font-family:'Unbounded';font-weight:900;font-size:22px}
+.sc .adj{display:flex;gap:4px}.sc .adj button{padding:6px 9px;font-size:13px}
+
+.clan-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.zh{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+.cp{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;background:var(--panel2);cursor:pointer;border:2px solid transparent;font-weight:700;user-select:none}
+.cp.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 25%,var(--panel2))}
+.cp i{width:22px;height:22px;border-radius:50%;background:var(--c);flex:none;display:grid;place-items:center;font-size:10px;font-style:normal}
+.cp.on i::after{content:"✓";color:#fff;font-weight:900}
+.map-row{display:grid;grid-template-columns:1fr 24px 1fr 40px;gap:8px;margin-bottom:8px;align-items:center}
+.map-row .ar{text-align:center;color:var(--gold)}
+
+.set{display:grid;grid-template-columns:1fr 140px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(142,166,207,.12)}
+.set:last-child{border:0}
+.set b{display:block;font-size:15px}.set small{color:var(--mut);font-size:12.5px;font-weight:600}
+.set input[type=number],.set input[type=text]{width:100%;text-align:center;font-size:16px}
+.set.chk{grid-template-columns:1fr 40px}
+.rules{display:flex;flex-direction:column;gap:8px}
+.rule{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--panel2);font-weight:700}
+.rule .ic{font-size:24px;flex:none}
+
+.simgroup{margin-bottom:14px}
+.simgroup>b{display:block;font-size:12px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.sim{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.sim button{padding:12px 8px;font-size:14px}
+
+.feed{height:420px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:3px;padding-right:4px}
+.feed div{padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.03)}
+.feed .t{color:var(--mut);font-size:11px;margin-right:6px}
+.feed .gift{border-left:3px solid var(--gold)}.feed .join{border-left:3px solid var(--sky)}.feed .hook{border-left:3px solid var(--pink)}
+.feed .err{border-left:3px solid var(--bad);color:#ffb3b3}.feed .sys{border-left:3px solid var(--mut)}.feed .chat{border-left:3px solid #7b4fd6}
+.feed .tg2{display:inline-block;padding:0 7px;border-radius:8px;font-size:11px;font-weight:900;margin-right:4px}
+.chips{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.chip{padding:5px 11px;border-radius:20px;font-size:12px;font-weight:800;background:#1c3a74;cursor:pointer;opacity:.5}
+.chip.on{opacity:1}
+.preview{position:relative;width:100%;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:2px solid var(--line);background:#000}
+.preview iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.link{display:flex;gap:6px}.link input{flex:1;font-size:13px}
+.hintx{font-size:12px;color:var(--mut);margin-top:8px}
+.note{padding:10px 14px;border-radius:12px;background:rgba(0,175,202,.1);border:1px solid rgba(0,175,202,.35);font-size:13px;font-weight:600;margin-top:10px}
+.note.bad{background:rgba(228,52,63,.12);border-color:rgba(228,52,63,.45);color:#ffc9c9}
+.saved{color:var(--ok);font-weight:800;opacity:0;transition:.3s}.saved.on{opacity:1}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ok);color:#052;padding:12px 22px;border-radius:30px;font-weight:900;z-index:50;transition:.3s}
+#toast.on{transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div id="offline" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(5,13,32,.93);place-items:center;text-align:center;padding:24px">
+  <div style="max-width:560px;background:#0d2147;border:2px solid #e4343f;border-radius:18px;padding:28px">
+    <div style="font-size:54px">⚠️</div>
+    <h2 style="color:#ffb3b3;margin:10px 0">Сервер қосылмаған</h2>
+    <p style="font-size:16px;line-height:1.6">Батырмалар жұмыс істеуі үшін сервер қосулы болуы керек.<br>
+    Жоба папкасындағы <b>start.bat</b> файлын ашыңыз да, мына сілтемеге кіріңіз:<br>
+    <b style="color:#ffdf8a">http://localhost:3000/admin.html</b></p>
+    <p style="font-size:13px;color:#8ea6cf;margin-top:10px" id="offlineWhy"></p>
+  </div>
+</div>
+<script>
+(function(){
+  const show=why=>{ const o=document.getElementById('offline'); o.style.display='grid'; document.getElementById('offlineWhy').textContent=why; };
+  if(location.protocol==='file:') show('Бұл бет файл ретінде ашылған (file://). Оны браузерде localhost арқылы ашу керек.');
+  window.__showOffline=show;
+})();
+</script>
+
+<header>
+  <h1>⚔️ РУЛАР ШАЙҚАСЫ</h1>
+  <div class="sp"></div>
+  <div class="status" id="status"><div class="dot"></div><span id="statusTxt">TikTok: қосылмаған</span></div>
+</header>
+
+<div class="steps">
+  <div class="step" id="st1" data-go="control"><div class="n">1</div><div><b>TikTok эфирге қосылу</b><small id="st1s">Никіңді жазып «Қосылу» бас</small></div></div>
+  <div class="step" id="st2" data-go="clans"><div class="n">2</div><div><b>Руларды таңдау</b><small id="st2s">кемінде 2 ру</small></div></div>
+  <div class="step" id="st3" data-go="control"><div class="n">3</div><div><b>Шайқасты бастау</b><small id="st3s">«▶ Бастау» батырмасы</small></div></div>
+</div>
+
+<nav class="tabs">
+  <div class="tab on" data-tab="control">🎮 Басқару</div>
+  <div class="tab" data-tab="clans">🐎 Рулар мен сыйлықтар</div>
+  <div class="tab" data-tab="rules">📜 Ереже</div>
+  <div class="tab" data-tab="test">🧪 Тест</div>
+</nav>
+
+<main>
+<div class="col">
+
+  <!-- ═══ БАСҚАРУ ═══ -->
+  <div class="pane on" id="p-control">
+    <section class="card">
+      <h2>📡 1. TikTok эфирге қосылу</h2>
+      <div class="desc">Алдымен TikTok-та LIVE баста. Сосын өз никіңді (@-сыз) жазып «Қосылу» бас. Статус жасыл болса — дайын.</div>
+      <div class="row">
+        <div class="at"><span>@</span><input id="username" placeholder="сенің_никің"></div>
+        <button class="b-gold big" id="btnConnect">Қосылу</button>
+        <button class="b-ghost big" id="btnDisconnect">Ажырату</button>
+      </div>
+      <div id="connNote"></div>
+      <details style="margin-top:10px"><summary class="hintx" style="cursor:pointer">Қосылмай жатса: API кілт (міндетті емес)</summary>
+        <input id="apiKey" placeholder="Euler Stream API key" style="width:100%;margin-top:8px">
+        <div class="hintx">eulerstream.com сайтынан тегін кілт алып, осында қойып, қайта «Қосылу» бас.</div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>⚔️ 3. Шайқас (раунд)</h2>
+      <div class="desc">Уақытты таңда да «Бастау» бас. Уақыт біткенде жеңімпаз ру экранға өзі шығады. Жаңа шайқас үшін «Нөлдеу».</div>
+      <div class="round">
+        <div class="timer-big" id="aTimerBox"><small id="aTimerLbl">ҚАЛҒАН УАҚЫТ</small><span id="aTimer">--:--</span></div>
+        <div>
+          <div class="row">
+            <select id="roundSec" style="font-size:16px">
+              <option value="120">2 минут</option><option value="180">3 минут</option><option value="300" selected>5 минут</option>
+              <option value="600">10 минут</option><option value="900">15 минут</option><option value="1800">30 минут</option><option value="3600">1 сағат</option>
+            </select>
+            <button class="b-ok big" id="btnStart">▶ Бастау</button>
+            <button class="b-gold big" id="btnEnd">🏁 Аяқтау</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="b-ghost" id="btnPlus">+1 минут қосу</button>
+            <button class="b-red" id="btnReset">↺ Нөлдеу (жаңа шайқас)</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sLikes">0</b><span>Лайк</span></div>
+        <div class="stat"><b id="sGifts">0</b><span>Сыйлық</span></div>
+        <div class="stat"><b id="sComments">0</b><span>Коммент</span></div>
+        <div class="stat"><b id="sViewers">0</b><span>Көрермен</span></div>
+        <div class="stat"><b id="sMembers">0</b><span>Сарбаз</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🏆 Монеталар</h2>
+      <div class="desc">Қажет болса, монетаны қолмен түзетуге болады.</div>
+      <div class="score-list" id="scores"></div>
+    </section>
+
+    <section class="card">
+      <h2>👑 ТОП демеушілер</h2>
+      <div class="desc">Кім қанша 🪙 монета (сыйлық) және ❤️ лайк жіберді. Үздік 3-еуі эфир экранының астында көрініп тұрады.</div>
+      <div class="score-list" id="topList"></div>
+    </section>
+
+    <section class="card">
+      <h2>🎵 Менің музыкаларым</h2>
+      <div class="desc">Өз әндеріңді қос (mp3, m4a, wav, ogg) — тізім бойынша <b>рет-ретімен</b> ойнап, біткенде басынан қайталайды.</div>
+      <input type="file" id="mFile" accept=".mp3,.m4a,.wav,.ogg,.aac,audio/*" multiple hidden>
+      <div class="row">
+        <button class="b-gold" id="mAdd">➕ Музыка қосу</button>
+        <button class="b-ghost" data-m="prev">⏮</button>
+        <button class="b-gold" id="mPlay">▶ Ойнату</button>
+        <button class="b-ghost" data-m="next">⏭</button>
+        <span style="flex:1"></span>
+        <span>🔈</span><input type="range" id="mVol" min="0" max="100" style="width:130px">
+      </div>
+      <div class="set"><div><b>📍 Қайда ойнасын</b><small>«Осы админде» — ноутбуктан естіледі (бұл бет ашық тұруы керек). «Эфир экранында» — OBS / Live Studio-дағы экранның өзінен шығады.</small></div>
+        <select id="mWhere" style="min-width:190px"><option value="admin">Осы админде</option><option value="overlay">Эфир экранында</option></select></div>
+      <div id="mList" style="margin-top:10px"></div>
+    </section>
+
+    <section class="card">
+      <h2>🥁 Сыйлық дыбыстары</h2>
+      <div class="set chk"><div><b>Сыйлық келгенде барабан, домбыра, керней ойнасын</b></div><input type="checkbox" id="sfxOn"></div>
+      <div class="set"><div><b>🔉 Қаттылығы</b></div><input type="range" id="sfxVol" min="0" max="150" style="width:160px"></div>
+    </section>
+
+    <section class="card">
+      <h2>📢 Экранға хабарлама</h2>
+      <div class="desc">Жазған сөзің эфир экранына үлкен баннер болып шығады.</div>
+      <div class="row">
+        <input id="announce" placeholder="Мысалы: Арғындар, алға! 🔥" style="flex:1">
+        <button class="b-gold" id="btnAnnounce">📢 Шығару</button>
+      </div>
+      <div class="row" style="margin-top:8px" id="quickAnn"></div>
+    </section>
+  </div>
+
+  <!-- ═══ РУЛАР ═══ -->
+  <div class="pane" id="p-clans">
+    <section class="card">
+      <h2>🐎 2. Шайқасатын рулар</h2>
+      <div class="desc">Барлық қазақ рулары таңбасымен. Басып таңда (кемінде 2, шектеу жоқ; 6-дан көп болса, экранда 2–4 баған болып, кішірек көрінеді). Көрермен чатқа ру атын жазса — сол руға қосылады: «Найман», «найман», «naiman» бәрі жарайды.</div>
+      <div class="clan-pick" id="clanPick"></div>
+    </section>
+    <section class="card">
+      <h2>➕ Өз руыңды қосу</h2>
+      <div class="desc">Тізімде жоқ ру керек болса — атын жазып, түсін таңда. Чатта қандай сөз жазса қосылатынын да жаз (үтірмен). Ру атының өзі әрқашан жұмыс істейді.</div>
+      <div class="row">
+        <input id="ncName" placeholder="Ру аты (мыс: Шапырашты)" style="flex:2;min-width:180px">
+        <input id="ncColor" type="color" value="#d4367f" style="width:56px;height:44px;padding:4px">
+        <input id="ncKw" placeholder="Басқа жазылуы: шапырашты, shapyrashty" style="flex:3;min-width:220px">
+        <button class="b-gold" id="btnAddClan">➕ Қосу</button>
+      </div>
+      <div class="score-list" id="customList" style="margin-top:12px"></div>
+    </section>
+    <section class="card">
+      <h2>🎁 Әр рудың сыйлығы мен таңбасы</h2>
+      <div class="desc">Матч алдында әр руға сыйлықты <b>өзің таңда</b>: сыйлық батырмасын басып, тізімнен ал. Бірден сақталады. Бір сыйлық тек бір руда болады. Сол сыйлықты кім жіберсе де, монета сол руға түседі.<br>Сыйлықтардың <b>суреттері</b> мен толық тізімі эфирге бір рет қосылғаннан кейін шығады (сосын сақталып қалады).</div>
+      <div id="clanGiftRows"></div>
+    </section>
+  </div>
+
+  <!-- ═══ ЕРЕЖЕ ═══ -->
+  <div class="pane" id="p-rules">
+    <section class="card">
+      <h2>📋 Қазіргі ереже (қарапайым тілмен)</h2>
+      <div class="desc">Эфирде көрермендерге осыны айтып түсіндіре аласың.</div>
+      <div class="rules" id="rulesList"></div>
+    </section>
+    <section class="card">
+      <h2>⚙️ Монета баптаулары</h2>
+      <div class="set"><div><b>🎁 1 алмаз = неше монета</b><small>Rose = 1 алмаз, Lion = 29 999 алмаз. Әдетте 1.</small></div><input type="number" id="sPPD" step="0.1" min="0"></div>
+      <div class="set"><div><b>❤️ Неше лайк = 1 монета</b><small>Руы бар адам лайк басса, руына монета түседі. 0 = лайк монета бермейді.</small></div><input type="number" id="sLPP" min="0"></div>
+      <div class="set"><div><b>💬 1 коммент = неше монета</b><small>Руы бар адам коммент жазса. 0 = өшірулі.</small></div><input type="number" id="sCP" min="0"></div>
+      <div class="set"><div><b>⏱ Коммент спамына қорғаныс (сек)</b><small>Бір адам осынша секундта бір рет қана коммент үшін монета алады.</small></div><input type="number" id="sCC" min="0"></div>
+      <div class="set"><div><b>🎯 Лайк мақсаты әр</b><small>Осынша лайк жиналған сайын экранда мереке шығады.</small></div><input type="number" id="sLikeStep" min="10"></div>
+      <div class="set"><div><b>🔥 Соңғы неше секунд бонус</b><small>Раунд соңындағы қызу кезең. 0 = бонус жоқ.</small></div><input type="number" id="sBoostSec" min="0"></div>
+      <div class="set"><div><b>✖️ Бонус көбейткіш</b><small>Бонус кезінде сыйлық монетасы неше есе көбейеді.</small></div><input type="number" id="sBoostMul" step="0.5" min="1"></div>
+      <div class="set chk"><div><b>🎯 Рудың сыйлығы монетаны сол руға береді</b><small>Мыс. Rose = Арғын болса, кім жіберсе де монета Арғынға түседі. Өшірулі болса — жіберушінің өз руына.</small></div><input type="checkbox" id="sGDC"></div>
+      <div class="set chk"><div><b>🤝 Руы жоқ адамды автоматты қосу</b><small>Өшірулі (ұсынылады): адам өзі ру атын жазғанда не рудың сыйлығын жібергенде ғана қосылады.</small></div><input type="checkbox" id="sAuto"></div>
+      <div class="set chk"><div><b>🔄 Ру ауыстыруға рұқсат</b><small>Қосулы: чатқа басқа ру атын жазса, сол руға ауысады. Ұпай қай жағдайда да жазылған руға түседі.</small></div><input type="checkbox" id="sSwitch"></div>
+      <div class="set"><div><b>🏷 Экран тақырыбы</b><small>Эфир экранының жоғарғы жағындағы жазу.</small></div><input type="text" id="sTitle"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="b-gold big" id="btnSave">💾 Сақтау</button><span class="saved" id="setSaved">✓ Сақталды</span>
+        <div class="sp" style="flex:1"></div>
+        <button class="b-ghost" id="btnResetMembers">Барлық көрерменнің руын өшіру</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ═══ ТЕСТ ═══ -->
+  <div class="pane" id="p-test">
+    <section class="card">
+      <h2>🧪 Эфирсіз тексеру</h2>
+      <div class="desc">Батырманы бас — оң жақтағы экранда бәрі нақты эфирдегідей көрінеді. Тексеріп болған соң «Басқару» → «Нөлдеу» бас.</div>
+      <div class="row" style="margin-bottom:14px"><b style="font-size:13px;color:var(--mut)">ҚАЙ РУДАН:</b><select id="simClan" style="flex:1"></select></div>
+      <div class="simgroup"><b>🎬 Дайын сценарий</b><div class="sim">
+        <button class="b-gold" id="btnDemo">🎬 Толық демо (20 сек)</button>
+        <button class="b-red" id="btnStorm">🌪 Сыйлық дауылы</button>
+      </div></div>
+      <div class="simgroup"><b>🎁 Сыйлықтар</b><div class="sim">
+        <button data-sim="gift" data-gift="Rose">🌹 Rose · 1</button>
+        <button data-sim="gift" data-gift="Wink">😉 Wink · 1</button>
+        <button data-sim="gift" data-gift="TikTok">🎵 TikTok · 1</button>
+        <button data-sim="gift" data-gift="GG">🎮 GG · 1</button>
+        <button data-sim="gift" data-gift="Ice Cream Cone">🍦 Ice Cream · 1</button>
+        <button data-sim="gift" data-gift="Finger Heart">🫰 Finger Heart · 5</button>
+        <button data-sim="gift" data-gift="Doughnut">🍩 Doughnut · 30</button>
+        <button data-sim="gift" data-gift="Hand Hearts">🤲 Hand Hearts · 100</button>
+        <button data-sim="gift" data-gift="Corgi">🐕 Corgi · 299</button>
+        <button data-sim="gift" data-gift="Lion">🦁 Lion · 29999</button>
+        <button data-sim="gift" data-gift="Rose" data-combo="15">🌹 Rose комбо ×15</button>
+        <button data-sim="gift" data-gift="Finger Heart" data-combo="8">🫰 Комбо ×8</button>
+      </div></div>
+      <div class="simgroup"><b>❤️ Лайк · 💬 Коммент · басқа</b><div class="sim">
+        <button data-sim="like" data-count="20">❤️ 20 лайк</button>
+        <button data-sim="like" data-count="300">❤️ 300 лайк</button>
+        <button data-sim="chat">💬 Коммент</button>
+        <button data-sim="chat" data-join="1">💬 Чатқа ру жазу</button>
+        <button data-sim="follow">➕ Follow</button>
+        <button data-sim="share">🔁 Share</button>
+      </div></div>
+    </section>
+  </div>
+</div>
+
+<div class="col">
+  <section class="card">
+    <h2>📺 Эфир экраны</h2>
+    <div class="preview" id="pvBox"><div class="pv-off">Алдын ала қарау өшірулі — ноутбукты қинамау үшін.<br>Тексеру кезінде ғана қос.</div></div>
+    <div class="row" style="margin-top:8px"><button class="b-ghost" id="btnPv">👁 Алдын ала қарауды қосу</button></div>
+    <div class="link" style="margin-top:10px"><input id="ovLink" readonly><button id="btnCopy">Көшіру</button></div>
+    <div class="hintx">TikTok Live Studio → «Link» / OBS → «Browser source», өлшемі <b>1080×1920</b>. Мөлдір фон: соңына <b>?bg=0</b>.</div>
+  </section>
+  <section class="card">
+    <h2>📜 Тірі лента</h2>
+    <div class="chips" id="chips">
+      <span class="chip on" data-k="gift">🎁 Сыйлық</span><span class="chip on" data-k="chat">💬 Чат</span><span class="chip on" data-k="join">⚔️ Ру</span>
+      <span class="chip on" data-k="hook">🔥 Оқиға</span><span class="chip on" data-k="sys">⚙️ Жүйе</span>
+    </div>
+    <div class="feed" id="feed"></div>
+  </section>
+</div>
+</main>
+<div id="toast"></div>
+<div id="gmodal"><div class="gbox">
+  <div class="row"><b id="gTitle" style="flex:1"></b><button class="b-ghost" id="gClose">✕ Жабу</button></div>
+  <input id="gSearch" placeholder="Сыйлық іздеу...">
+  <div class="ggrid" id="gGrid"></div>
+  <div class="row"><button class="b-ghost" id="gNone">Бұл рудан сыйлықты алып тастау</button></div>
+</div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/tamga.js"></script>
+<script src="/music.js"></script>
+<script>
+if(typeof io==='undefined'){ window.__showOffline('Серверге қосылу мүмкін болмады.'); throw new Error('no server'); }
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('ru-RU');
+const sock=io({transports:['websocket'],reconnectionDelay:500}); let S=null, clock=0, formLoaded=false;
+sock.on('connect',()=>{ $('offline').style.display='none'; sock.emit('hello','admin'); });
+sock.on('disconnect',()=>window.__showOffline('Сервермен байланыс үзілді. Қара терминал терезесі жабылып қалған жоқ па?'));
+let META={catalog:{},builtin:[],giftList:[],catalogVersion:-1,giftsVersion:-1}, renderQueued=false;
+sock.on('meta',m=>{ META=m; metaDirty=true; if(S) queueRender(); });
+sock.on('admin-state',s=>{ S=s; clock=s.serverNow-Date.now(); queueRender(); });
+// Бір кадрда бір рет қана сызамыз; бет жасырын болса — сызбаймыз
+function queueRender(){ if(renderQueued) return; renderQueued=true; requestAnimationFrame(()=>{ renderQueued=false; if(S) render(); }); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && S) render(); });
+let metaDirty=true;
+sock.on('fx',e=>{ if(e.type==='chat') addFeed('chat',`${e.clan?`<span class="tg2" style="background:${e.clan.color}">${esc(e.clan.name)}</span>`:''}<b>${esc(e.user.nickname)}</b>: ${esc(e.text)}${e.pts?` <b style="color:var(--gold2)">+${e.pts}</b>`:''}`,e.t); });
+sock.on('logs',arr=>arr.forEach(addLog));
+sock.on('log',addLog);
+
+function popToast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),1800); }
+function flashSaved(id){ const el=$(id); el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),1800); }
+
+// ── tabs ──
+function goTab(name){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===name)); document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+name)); try{localStorage.setItem('tab',name)}catch{} }
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>goTab(t.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(t=>t.onclick=()=>goTab(t.dataset.go));
+try{ const t=localStorage.getItem('tab'); if(t) goTab(t); }catch{}
+
+// ── feed ──
+const hidden=new Set();
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ c.classList.toggle('on'); const k=c.dataset.k; hidden.has(k)?hidden.delete(k):hidden.add(k); document.querySelectorAll('#feed > div').forEach(d=>d.style.display=hidden.has(d.dataset.k)?'none':''); });
+function addFeed(kind,html,t){
+  const k = kind==='err'?'sys':kind;
+  const d=document.createElement('div'); d.className=kind; d.dataset.k=k; if(hidden.has(k)) d.style.display='none';
+  d.innerHTML=`<span class="t">${new Date(t).toLocaleTimeString('ru-RU')}</span>${html}`;
+  const f=$('feed'); const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<40;
+  f.appendChild(d); while(f.children.length>300) f.firstChild.remove(); if(atBottom) f.scrollTop=f.scrollHeight;
+}
+function addLog(e){ addFeed(e.kind,esc(e.text),e.t); }
+
+// ── render ──
+const ST={disconnected:'TikTok: қосылмаған',connecting:'TikTok: қосылуда…',connected:'TikTok: эфирде',error:'TikTok: қате'};
+function render(){
+  const c=S.connection, s=S.settings;
+  $('status').className='status '+c.status;
+  $('statusTxt').textContent=ST[c.status]+(c.username&&c.status!=='disconnected'?' · @'+c.username:'');
+  let note='';
+  if(c.status==='error') note=`<div class="note bad">⚠️ ${/online|offline/i.test(c.error||'')?'Бұл ник қазір эфирде емес. Алдымен TikTok-та LIVE бастап, сосын «Қосылу» бас.':esc(c.error)}</div>`;
+  else if(c.status==='connected') note=`<div class="note">✅ @${esc(c.username)} эфиріне қосылдық. Сыйлық, лайк, коммент автоматты түрде экранға шығады.</div>`;
+  else if(c.status==='connecting') note=`<div class="note">⏳ Қосылып жатыр, 5–15 секунд күтіңіз…</div>`;
+  $('connNote').innerHTML=note;
+  $('btnConnect').disabled=c.status==='connecting';
+  // steps
+  const s1=c.status==='connected', s2=s.activeClans.length>=2, s3=S.running;
+  $('st1').className='step '+(s1?'done':'now'); $('st1s').textContent=s1?'@'+c.username+' — эфирде ✓':'Никіңді жазып «Қосылу» бас';
+  $('st2').className='step '+(s2?'done':''); $('st2s').textContent=S.clans.map(k=>k.name).join(', ');
+  const noGift=S.clans.filter(k=>!k.gift).map(k=>k.name);
+  if(noGift.length) $('st2s').textContent+=' · ⚠️ сыйлық таңдалмаған: '+noGift.join(', ');
+  $('st3').className='step '+(s3?'done':(s1?'now':'')); $('st3s').textContent=s3?'Шайқас жүріп жатыр ✓':(S.winner?'Аяқталды · 🏆 '+S.winner.name:'«▶ Бастау» батырмасы');
+  // stats
+  $('sLikes').textContent=fmt(S.likes); $('sGifts').textContent=fmt(S.gifts); $('sComments').textContent=fmt(S.comments||0);
+  $('sViewers').textContent=fmt(c.viewers||0); $('sMembers').textContent=fmt(S.memberTotal);
+  $('btnStart').textContent=S.running?'↻ Қайта бастау':'▶ Бастау';
+  // scores
+  const max=Math.max(1,...S.clans.map(k=>k.score));
+  $('scores').innerHTML=[...S.clans].sort((a,b)=>b.score-a.score).map((k,i)=>`<div class="sc" style="--c:${k.color}"><div class="bar" style="width:${k.score/max*100}%"></div>
+    <div class="tg">${tamgaSvg(k.tamga)}</div><div class="nm">${i===0&&k.score>0?'👑 ':''}${esc(k.name)}<small>${k.gift?giftEmoji(k.gift.name)+' '+esc(k.gift.name)+' · ':''}${k.memberCount} сарбаз · ❤️ ${fmt(k.likes||0)} · ${k.donors.map(d=>esc(d.nickname)).join(', ')||'әзірге ешкім'}</small></div>
+    <div class="pts">🪙 ${fmt(k.score)}</div>
+    <div class="adj"><button data-adj="${k.id}" data-v="-10">−10</button><button data-adj="${k.id}" data-v="10">+10</button><button data-adj="${k.id}" data-v="100">+100</button></div></div>`).join('');
+  // top supporters
+  $('topList').innerHTML=(S.top||[]).length?S.top.map((x,i)=>`<div class="sc" style="--c:${x.color};grid-template-columns:44px 1fr auto auto">
+    <div class="tg" ${x.avatar?`style="background:url('${esc(x.avatar)}') center/cover"`:''}>${x.avatar?'':['🥇','🥈','🥉','4','5'][i]}</div>
+    <div class="nm">${['🥇','🥈','🥉','',''][i]} ${esc(x.nickname)}<small>${esc(x.clan||'руы жоқ')}</small></div>
+    <div class="pts">🪙 ${fmt(x.coins)}</div><div class="pts" style="font-size:16px;color:#ff9ab8">❤️ ${fmt(x.likes)}</div></div>`).join(''):'<div class="desc">Әзірге ешкім жоқ — алғашқы сыйлықты күтудеміз 🎁</div>';
+  // quick announcements
+  $('quickAnn').innerHTML=[...S.clans.map(k=>`${k.name}, алға! 🔥`),'Соңғы минут! Аттан! 🐎','Рақмет, халайық! 🙏'].map(t=>`<button class="b-ghost" data-ann="${esc(t)}" style="font-size:13px;padding:7px 11px">${esc(t)}</button>`).join('');
+  if(document.hidden) return;
+  const ck=s.activeClans.join()+'|'+META.catalogVersion+'|'+META.giftsVersion+'|'+JSON.stringify(s.clanGift);
+  const slow = ck!==window.__ck || metaDirty; window.__ck=ck; metaDirty=false;
+  if(!slow){ if(!formLoaded){ loadForm(); formLoaded=true; } return; }
+  // sim clan select
+  const sel=$('simClan'), cur=sel.value;
+  sel.innerHTML='<option value="">Кез келген (кездейсоқ көрермен)</option>'+S.clans.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join('');
+  sel.value=cur;
+  // clan picker grouped by zhuz
+  S.catalog=META.catalog;
+  const groups={}; Object.entries(META.catalog).forEach(([id,k])=>(groups[k.zhuz]=groups[k.zhuz]||[]).push([id,k]));
+  $('clanPick').innerHTML=Object.entries(groups).map(([z,arr])=>`<div class="zh">${esc(z)}</div>`+arr.map(([id,k])=>`<div class="cp ${s.activeClans.includes(id)?'on':''}" style="--c:${k.color}" data-clan="${id}"><i>${tamgaSvg(k.tamgaView||k.tamga)}</i>${esc(k.name)}</div>`).join('')).join('');
+  renderRules();
+  renderClanGifts();
+  const cust=Object.entries(s.customClans||{});
+  $('customList').innerHTML=cust.length?cust.map(([id,k])=>`<div class="sc" style="--c:${k.color};grid-template-columns:44px 1fr auto">
+    <div class="tg">${tamgaSvg(k.tamga)}</div><div class="nm">${esc(k.name)}<small>Чатта: ${k.keywords.map(esc).join(', ')} · ${s.activeClans.includes(id)?'✅ шайқаста':'таңдалмаған — жоғарыдан бас'}</small></div>
+    <button class="b-ghost" data-rmclan="${id}">🗑 Өшіру</button></div>`).join(''):'<div class="desc" style="margin:0">Әзірге өз руың жоқ.</div>';
+  if(!formLoaded){ loadForm(); formLoaded=true; }
+}
+function renderRules(){
+  const s=S.settings, names=S.clans.map(k=>k.name).join(', ');
+  const maps=[...S.clans.filter(k=>k.gift).map(k=>`${k.gift.name} → ${k.name}`)];
+  const r=[
+    ['⚔️',`Шайқасатын рулар: <b>${esc(names)}</b>`],
+    ['💬',`Руға қосылу: чатқа ру атын жаз (мыс. «${esc(S.clans[0]?.name||'')}»)`],
+    ['🎁',`Сыйлық: 1 алмаз = <b>${s.pointsPerDiamond}</b> монета руыңа`],
+    maps.length?['🎯',`Рудың сыйлығы: ${esc(maps.join(' · '))}${s.giftDecidesClan?' — монета сол руға түседі':''}`]:null,
+    s.autoAssign?['🤝','Басқа сыйлық жіберсе — ең әлсіз руға қосылады']:null,
+    s.likesPerPoint>0?['❤️',`Әр <b>${s.likesPerPoint}</b> лайк = руыңа +1 монета`]:['❤️','Лайк монета бермейді (тек санағыш)'],
+    s.commentPoints>0?['💬',`Коммент = +${s.commentPoints} монета (${s.commentCooldown} сек сайын бір рет)`]:null,
+    s.finalBoostSeconds>0?['🔥',`Соңғы <b>${s.finalBoostSeconds}</b> секундта сыйлық монетасы ×${s.boostMultiplier}`]:null,
+    ['🎉',`Әр ${fmt(s.likeGoalStep)} лайк сайын экранда мереке`],
+    ['🔄',s.allowSwitch?'Ру ауыстыруға болады':'Бір рет таңдаған руды ауыстыруға болмайды'],
+  ].filter(Boolean);
+  $('rulesList').innerHTML=r.map(([i,t])=>`<div class="rule"><span class="ic">${i}</span><span>${t}</span></div>`).join('');
+}
+const giftIcon=(name,image)=>image?`<span class="gi2"><img src="${esc(image)}" alt="" referrerpolicy="no-referrer"></span>`:`<span class="gi2">${giftEmoji(name)}</span>`;
+function renderClanGifts(){
+  const s=S.settings, opts=Object.entries(TAMGA).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join('');
+  $('clanGiftRows').innerHTML=S.clans.map(k=>`<div class="cg-row" style="--c:${k.color}" data-cg="${k.id}">
+    <div class="tg">${tamgaSvg(k.tamga)}</div>
+    <div><b>${esc(k.name)}</b><small>${esc(k.zhuz||'')}</small></div>
+    <button class="gbtn ${k.gift?'':'none'}" data-pick="${k.id}">${k.gift?giftIcon(k.gift.name,k.gift.image)+`<span><b>${esc(k.gift.name)}</b><small>${k.gift.coins!=null?'🪙 '+k.gift.coins+' · ':''}өзгерту үшін бас</small></span>`:'➕ Сыйлық таңда'}</button>
+    <div><select class="cgTamga">${opts}</select><small>Таңба</small></div></div>`).join('');
+  document.querySelectorAll('.cg-row').forEach(r=>{ const id=r.dataset.cg, sel=r.querySelector('.cgTamga'), def=META.catalog[id]?.tamga;
+    sel.value=META.catalog[id]?.tamgaView||def||'oyu';
+    sel.onchange=()=>{ const to={...(S.settings.tamgaOverride||{})}; if(sel.value!==def) to[id]=sel.value; else delete to[id]; sock.emit('update-settings',{tamgaOverride:to}); popToast('✓ Таңба сақталды'); }; });
+}
+let pickClan=null;
+function renderGiftGrid(){
+  const q=$('gSearch').value.trim().toLowerCase();
+  const owner={}; S.clans.forEach(k=>{ if(k.gift) owner[k.gift.name.toLowerCase()]=k; });
+  const list=[...(META.giftList||[])].filter(g=>g.name.toLowerCase().includes(q)).sort((a,b)=>a.coins-b.coins||a.name.localeCompare(b.name));
+  $('gGrid').innerHTML=list.map(g=>{ const o=owner[g.name.toLowerCase()]; return `<button class="gcell ${o?.id===pickClan?'on':''}" data-gname="${esc(g.name)}">${giftIcon(g.name,g.image)}<b>${esc(g.name)}</b><span style="color:var(--gold2)">🪙 ${g.coins}</span>${o?`<small>${esc(o.name)} руында</small>`:''}</button>`; }).join('')||'<div class="desc">Табылмады</div>';
+}
+function openPicker(id){ pickClan=id; $('gTitle').textContent=(S.clans.find(k=>k.id===id)?.name||'')+' — сыйлық таңда'; $('gSearch').value=''; renderGiftGrid(); $('gmodal').classList.add('on'); }
+const closePicker=()=>$('gmodal').classList.remove('on');
+$('gClose').onclick=closePicker;
+$('gSearch').oninput=renderGiftGrid;
+$('gNone').onclick=()=>{ sock.emit('set-gift',{clan:pickClan,gift:''}); closePicker(); };
+$('gmodal').onclick=e=>{ if(e.target===$('gmodal')) return closePicker(); const c=e.target.closest('[data-gname]'); if(!c) return;
+  const name=c.dataset.gname, old=S.clans.find(k=>k.id!==pickClan&&k.gift?.name.toLowerCase()===name.toLowerCase());
+  sock.emit('set-gift',{clan:pickClan,gift:name}); closePicker(); popToast(old?`✓ ${name} таңдалды. ${old.name} руына басқа сыйлық таңда`:`✓ ${name} сақталды`); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePicker(); });
+
+// ── Музыка ──
+let M={list:[],playing:false,current:null,volume:60,where:'admin'};
+const player=setupMusic(sock,'admin',blocked=>{ if(blocked) popToast('🎵 Браузер бөгеді — ▶ батырмасын тағы бас'); });
+const mcmd=(action,extra={})=>sock.emit('music',{action,...extra});
+sock.on('music',m=>{ M=m;
+  $('mPlay').textContent=m.playing?'⏸ Тоқтату':'▶ Ойнату';
+  if(document.activeElement!==$('mVol')) $('mVol').value=m.volume;
+  $('mWhere').value=m.where;
+  $('mList').innerHTML=m.list.length?m.list.map((f,i)=>`<div class="trk ${f===m.current?'on':''}" data-f="${esc(f)}"><b>${i+1}.</b><span data-t="select">${f===m.current&&m.playing?'🔊 ':''}${esc(f.replace(/\.[^.]+$/,''))}</span>
+    <button class="b-ghost" data-t="up" title="Жоғары">↑</button><button class="b-ghost" data-t="down" title="Төмен">↓</button><button class="b-ghost" data-t="del" title="Өшіру">🗑</button></div>`).join(''):'<div class="desc" style="margin:0">Әзірге музыка жоқ — «➕ Музыка қосу» бас.</div>';
+});
+$('mPlay').onclick=()=>{ if(M.playing && !player.audio.paused || M.playing && M.where==='overlay') mcmd('pause'); else { mcmd('play'); player.retry(); } };
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mcmd(b.dataset.m));
+$('mVol').oninput=()=>{ player.audio.volume=$('mVol').value/100; };
+$('mVol').onchange=()=>mcmd('volume',{value:+$('mVol').value});
+$('mWhere').onchange=()=>mcmd('where',{value:$('mWhere').value});
+$('mList').onclick=e=>{ const t=e.target.closest('[data-t]'); if(!t) return; const file=t.closest('[data-f]').dataset.f, a=t.dataset.t;
+  if(a==='select') mcmd('select',{file});
+  else if(a==='up'||a==='down') mcmd('move',{file,value:a==='up'?-1:1});
+  else if(confirm(`«${file}» тізімнен өшіріле ме? (қосқан көшірмесі жойылады, түпнұсқа файлың қалады)`)) mcmd('remove',{file}); };
+$('mAdd').onclick=()=>$('mFile').click();
+$('mFile').onchange=async()=>{ const files=[...$('mFile').files]; let ok=0;
+  for(const f of files){ popToast(`⏳ ${f.name} жүктелуде...`);
+    try{ const r=await fetch('/music/upload?name='+encodeURIComponent(f.name),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f}); if(r.ok) ok++; }catch{} }
+  $('mFile').value=''; popToast(ok===files.length?`✓ ${ok} музыка қосылды`:`⚠️ ${files.length-ok} файл қосылмады (тек mp3/m4a/wav/ogg, 60 МБ дейін)`); };
+
+// дыбыс эффектісі бірден сақталады
+$('sfxOn').onchange=()=>sock.emit('update-settings',{sfxOn:$('sfxOn').checked});
+$('sfxVol').onchange=()=>sock.emit('update-settings',{sfxVolume:+$('sfxVol').value});
+function loadForm(){
+  const s=S.settings;
+  $('username').value=s.username||''; $('apiKey').value=s.apiKey||'';
+  $('sTitle').value=s.title; $('sPPD').value=s.pointsPerDiamond; $('sLPP').value=s.likesPerPoint; $('sCP').value=s.commentPoints; $('sCC').value=s.commentCooldown;
+  $('sLikeStep').value=s.likeGoalStep; $('sBoostSec').value=s.finalBoostSeconds; $('sBoostMul').value=s.boostMultiplier; $('sAuto').checked=s.autoAssign; $('sSwitch').checked=s.allowSwitch;
+  $('sfxOn').checked=s.sfxOn!==false; $('sfxVol').value=s.sfxVolume??70; $('sGDC').checked=s.giftDecidesClan!==false;
+  $('roundSec').value=String(s.roundSeconds);
+}
+setInterval(()=>{
+  if(!S) return;
+  const box=$('aTimerBox');
+  if(!S.running||!S.endsAt){ box.className='timer-big'; $('aTimerLbl').textContent=S.winner?'ЖЕҢІМПАЗ':'ҚАЛҒАН УАҚЫТ'; $('aTimer').textContent=S.winner?'🏆 '+S.winner.name:'--:--'; return; }
+  const left=Math.max(0,S.endsAt-(Date.now()+clock)), s=Math.ceil(left/1000);
+  const boost=left<=S.finalBoostSeconds*1000;
+  box.className='timer-big'+(boost?' boost':''); $('aTimerLbl').textContent=boost?`🔥 БОНУС ×${S.boostMultiplier}`:'ҚАЛҒАН УАҚЫТ';
+  $('aTimer').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+},250);
+
+// ── actions ──
+$('btnConnect').onclick=()=>{ const u=$('username').value.trim().replace(/^@/,''); if(!u){ $('username').focus(); return popToast('Никті жаз'); } sock.emit('connect-tiktok',{username:u,apiKey:$('apiKey').value.trim()}); };
+$('username').onkeydown=e=>{ if(e.key==='Enter') $('btnConnect').click(); };
+$('btnDisconnect').onclick=()=>sock.emit('disconnect-tiktok');
+$('btnStart').onclick=()=>{ if(S.running && !confirm('Шайқас жүріп жатыр. Таймерді басынан бастаймыз ба? (монеталар сақталады)')) return; sock.emit('update-settings',{roundSeconds:+$('roundSec').value}); sock.emit('start-round',+$('roundSec').value); popToast('⚔️ Шайқас басталды!'); };
+$('btnEnd').onclick=()=>{ if(confirm('Шайқасты қазір аяқтап, жеңімпазды жариялаймыз ба?')) sock.emit('end-round'); };
+$('btnPlus').onclick=()=>sock.emit('add-time',60);
+$('btnReset').onclick=()=>{ if(confirm('Барлық монета, лайк және сыйлық санағышы нөлденеді. Жаңа шайқас бастаймыз ба?')){ sock.emit('reset-round'); popToast('↺ Нөлденді'); } };
+$('btnAnnounce').onclick=()=>{ const t=$('announce').value.trim(); if(t){ sock.emit('announce',t); $('announce').value=''; popToast('📢 Экранға шықты'); } };
+$('announce').onkeydown=e=>{ if(e.key==='Enter') $('btnAnnounce').click(); };
+function simOpts(el){ return {kind:el.dataset.sim,gift:el.dataset.gift,count:+el.dataset.count||undefined,combo:+el.dataset.combo||undefined,clan:$('simClan').value||undefined,
+  text: el.dataset.join ? (S.clans[Math.floor(Math.random()*S.clans.length)]?.name||'') : undefined,
+  user: $('simClan').value ? S.clans.findIndex(k=>k.id===$('simClan').value) : undefined}; }
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-adj]'); if(a) sock.emit('adjust',{clan:a.dataset.adj,pts:+a.dataset.v});
+  const an=e.target.closest('[data-ann]'); if(an){ sock.emit('announce',an.dataset.ann); popToast('📢 Экранға шықты'); }
+  const sm=e.target.closest('[data-sim]'); if(sm){
+    const o=simOpts(sm);
+    // like/chat сынағы үшін — таңдалған рудың көрермені
+    if((o.kind==='like'||o.kind==='chat') && o.clan){ sock.emit('simulate',{kind:'join',clan:o.clan,user:o.user}); }
+    sock.emit('simulate',o);
+  }
+  const pk=e.target.closest('[data-pick]'); if(pk) openPicker(pk.dataset.pick);
+  const rc=e.target.closest('[data-rmclan]'); if(rc){ if(confirm('Бұл ру өшіріледі. Жалғастырамыз ба?')) sock.emit('remove-clan',rc.dataset.rmclan); return; }
+  const cp=e.target.closest('[data-clan]');
+  if(cp){ let a=[...S.settings.activeClans]; const id=cp.dataset.clan;
+    if(a.includes(id)){ if(a.length<=2) return popToast('Кемінде 2 ру керек'); a=a.filter(x=>x!==id);} else a.push(id);
+    sock.emit('update-settings',{activeClans:a},true); }
+});
+$('btnStorm').onclick=()=>{ const gifts=['Rose','Rose','Finger Heart','Doughnut','Rose','Hand Hearts','Corgi','Finger Heart'];
+  gifts.forEach((g,i)=>setTimeout(()=>sock.emit('simulate',{kind:'gift',gift:g,user:i,clan:S.clans[i%S.clans.length].id}),i*350)); };
+$('btnDemo').onclick=()=>{
+  const C=S.clans.map(k=>k.id), steps=[
+    [0,()=>sock.emit('start-round',90)],
+    [1500,()=>sock.emit('simulate',{kind:'chat',text:S.clans[0].name,user:0})],
+    [2500,()=>sock.emit('simulate',{kind:'chat',text:S.clans[1].name,user:1})],
+    [3500,()=>sock.emit('simulate',{kind:'gift',gift:'Rose',combo:10,user:0,clan:C[0]})],
+    [7500,()=>sock.emit('simulate',{kind:'like',count:200,user:1})],
+    [8500,()=>sock.emit('simulate',{kind:'chat',user:1})],
+    [9500,()=>sock.emit('simulate',{kind:'gift',gift:'Corgi',user:1,clan:C[1]})],
+    [13000,()=>sock.emit('simulate',{kind:'follow'})],
+    [14000,()=>sock.emit('simulate',{kind:'gift',gift:'Lion',user:2,clan:C[2%C.length]})],
+    [18500,()=>sock.emit('announce','Қай ру жеңеді? 🔥')],
+  ];
+  steps.forEach(([t,f])=>setTimeout(f,t)); popToast('🎬 Демо басталды — оң жақтағы экранды қара');
+};
+$('btnPv').onclick=()=>{ const box=$('pvBox'), on=!box.querySelector('iframe');
+  box.innerHTML=on?'<iframe id="pv" src="/overlay.html?preview=1"></iframe>':'<div class="pv-off">Алдын ала қарау өшірулі — ноутбукты қинамау үшін.<br>Тексеру кезінде ғана қос.</div>';
+  $('btnPv').textContent=on?'🙈 Алдын ала қарауды өшіру':'👁 Алдын ала қарауды қосу'; };
+$('btnAddClan').onclick=()=>{ const n=$('ncName').value.trim(); if(!n){ $('ncName').focus(); return popToast('Ру атын жаз'); }
+  sock.emit('add-clan',{name:n,color:$('ncColor').value,keywords:$('ncKw').value}); $('ncName').value=''; $('ncKw').value=''; popToast('➕ '+n+' қосылды'); };
+$('btnSave').onclick=()=>{
+  sock.emit('update-settings',{title:$('sTitle').value.trim()||'РУЛАР ШАЙҚАСЫ',pointsPerDiamond:+$('sPPD').value||1,likesPerPoint:Math.max(0,+$('sLPP').value||0),
+    commentPoints:Math.max(0,+$('sCP').value||0),commentCooldown:Math.max(0,+$('sCC').value||0),likeGoalStep:Math.max(10,+$('sLikeStep').value||1000),
+    finalBoostSeconds:Math.max(0,+$('sBoostSec').value||0),boostMultiplier:Math.max(1,+$('sBoostMul').value||1),autoAssign:$('sAuto').checked,allowSwitch:$('sSwitch').checked,giftDecidesClan:$('sGDC').checked});
+  flashSaved('setSaved');
+};
+$('btnResetMembers').onclick=()=>{ if(confirm('Барлық көрерменнің руы өшіріледі. Жалғастырамыз ба?')) sock.emit('reset-members'); };
+$('ovLink').value=location.origin+'/overlay.html';
+$('btnCopy').onclick=()=>{ navigator.clipboard?.writeText($('ovLink').value); popToast('✓ Сілтеме көшірілді'); };
+</script>
+</body>
+</html>
